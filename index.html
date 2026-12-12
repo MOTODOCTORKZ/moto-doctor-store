@@ -1,1 +1,110 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111111">
+<title>MOTO DOCTOR — Магазин мотозапчастей</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f3f3;color:#171717;font-family:Arial,sans-serif}
+header{background:#111;color:white;padding:22px 16px;text-align:center;border-bottom:4px solid #e3262e}
+header h1{margin:0;font-size:28px;letter-spacing:2px}
+header p{margin:7px 0 0;color:#ccc}
+main{max-width:850px;margin:auto;padding:18px}
+.search{width:100%;padding:14px;border:1px solid #ccc;border-radius:9px;font-size:16px}
+h2{font-size:21px}
+.categories{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.categories button{border:0;background:#222;color:white;padding:10px 14px;border-radius:20px}
+.categories button.active{background:#e3262e}
+.products{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.product{background:white;border-radius:12px;padding:14px;box-shadow:0 2px 8px #0001}
+.product .photo{height:110px;background:#eee;border-radius:8px;display:grid;place-items:center;font-size:42px}
+.product h3{font-size:16px;margin:12px 0 6px}
+.price{font-size:19px;font-weight:bold;color:#d5222b}
+.product button,.order button{width:100%;padding:12px;border:0;border-radius:8px;background:#e3262e;color:white;font-weight:bold;margin-top:10px}
+.cart{background:white;padding:16px;border-radius:12px;margin-top:22px}
+.cart p{margin:8px 0}
+.order input,.order textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
+footer{text-align:center;padding:25px;color:#777}
+@media(min-width:600px){.products{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>MOTO DOCTOR</h1>
+<p>Магазин мотозапчастей</p>
+</header>
+<main>
+<h2>Каталог товаров</h2>
+<input class="search" id="search" placeholder="Поиск запчастей..." oninput="render()">
+<div class="categories">
+<button class="active" onclick="setCategory('Все',this)">Все</button>
+<button onclick="setCategory('Двигатель',this)">Двигатель</button>
+<button onclick="setCategory('Электрика',this)">Электрика</button>
+<button onclick="setCategory('Трансмиссия',this)">Трансмиссия</button>
+</div>
+<div class="products" id="products"></div>
+<section class="cart">
+<h2>Корзина: <span id="count">0</span></h2>
+<div id="cart"></div>
+<p><b>Итого: <span id="total">0</span> ₸</b></p>
+<div class="order">
+<h2>Оформить заказ</h2>
+<input id="customer" placeholder="Ваше имя">
+<input id="phone" placeholder="Номер телефона">
+<textarea id="address" placeholder="Город и адрес доставки"></textarea>
+<button onclick="sendOrder()">Оформить заказ</button>
+</div>
+</section>
+</main>
+<footer>MOTO DOCTOR © 2026</footer>
+<script>
+const items=[
+{id:1,name:"Коммутатор",category:"Электрика",price:4500},
+{id:2,name:"Топливный насос",category:"Двигатель",price:3500},
+{id:3,name:"Ремень вариатора",category:"Трансмиссия",price:5000},
+{id:4,name:"Свеча зажигания",category:"Двигатель",price:1200},
+{id:5,name:"Реле зарядки",category:"Электрика",price:2800},
+{id:6,name:"Подшипник редуктора",category:"Трансмиссия",price:1500}
+];
+let category="Все",basket=[];
+function setCategory(c,b){
+category=c;
+document.querySelectorAll(".categories button").forEach(x=>x.classList.remove("active"));
+b.classList.add("active");render();
+}
+function render(){
+let q=document.getElementById("search").value.toLowerCase();
+let list=items.filter(x=>(category==="Все"||x.category===category)&&x.name.toLowerCase().includes(q));
+document.getElementById("products").innerHTML=list.map(x=>`
+<div class="product"><div class="photo">🔧</div><h3>${x.name}</h3>
+<div class="price">${x.price.toLocaleString("ru-RU")} ₸</div>
+<button onclick="add(${x.id})">В корзину</button></div>`).join("");
+drawCart();
+}
+function add(id){basket.push(items.find(x=>x.id===id));drawCart()}
+function drawCart(){
+document.getElementById("count").textContent=basket.length;
+document.getElementById("cart").innerHTML=basket.length?basket.map((x,i)=>`<p>${x.name} — ${x.price.toLocaleString("ru-RU")} ₸ <button onclick="removeItem(${i})">Убрать</button></p>`).join(""):"Корзина пока пуста";
+document.getElementById("total").textContent=basket.reduce((s,x)=>s+x.price,0).toLocaleString("ru-RU");
+}
+function removeItem(i){basket.splice(i,1);drawCart()}
+function sendOrder(){
+if(!basket.length)return alert("Добавьте товары в корзину");
+let name=document.getElementById("customer").value.trim();
+let phone=document.getElementById("phone").value.trim();
+let address=document.getElementById("address").value.trim();
+if(!name||!phone)return alert("Введите имя и телефон");
+let text="Заказ MOTO DOCTOR\nИмя: "+name+"\nТелефон: "+phone+"\nАдрес: "+address+"\n\n"+basket.map(x=>x.name+" — "+x.price+" ₸").join("\n")+"\nИтого: "+basket.reduce((s,x)=>s+x.price,0)+" ₸";
+let a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+a.download="zakaz-moto-doctor.txt";a.click();
+alert("Заказ сохранён в файл на вашем устройстве");
+}
+render();
+</script>
+</body>
+</html>
+
