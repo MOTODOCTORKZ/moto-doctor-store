@@ -34,7 +34,10 @@ label{font-size:13px;font-weight:bold}
 .message{padding:12px;background:#fff2f2;border-radius:7px}
 footer{background:#111;color:#aaa;text-align:center;padding:25px;margin-top:35px}
 hr{border:0;border-top:1px solid #eee;margin:22px 0}
-@media(min-width:700px){.products{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.product img{height:190px}}
+@media(min-width:700px){
+ .products{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+ .product img{height:190px}
+}
 </style>
 </head>
 <body>
@@ -51,7 +54,9 @@ hr{border:0;border-top:1px solid #eee;margin:22px 0}
 </section>
 
 <main>
- <input id="search" class="search" placeholder="🔍 Поиск мотозапчастей..." oninput="renderProducts()">
+ <input id="search" class="search"
+ placeholder="🔍 Поиск мотозапчастей..." oninput="renderProducts()">
+
  <div class="categories" id="categories"></div>
  <div id="products" class="products">Загрузка товаров...</div>
 
@@ -82,18 +87,26 @@ hr{border:0;border-top:1px solid #eee;margin:22px 0}
    <input id="adminPassword" type="password" placeholder="Пароль">
    <button onclick="adminLogin()">ВОЙТИ</button>
    <button type="button" onclick="forgotPassword()">ЗАБЫЛИ ПАРОЛЬ?</button>
-   <button type="button" onclick="alert('КНОПКА РАБОТАЕТ')">
-ПРОВЕРКА КНОПКИ
-</button>
    <p id="loginMessage" class="message hidden"></p>
   </div>
 
   <div id="recoveryBox" class="hidden">
    <h3>🔑 Установка нового пароля</h3>
    <p>Введите новый пароль для своего аккаунта.</p>
-   <input id="newPassword" type="password" minlength="8" placeholder="Новый пароль">
-   <input id="confirmPassword" type="password" minlength="8" placeholder="Повторите пароль">
-   <button id="savePasswordButton" onclick="saveNewPassword()">СОХРАНИТЬ НОВЫЙ ПАРОЛЬ</button>
+
+   <label>Новый пароль</label>
+   <input id="newPassword" type="password"
+    minlength="8" autocomplete="new-password"
+    placeholder="Минимум 8 символов">
+
+   <label>Повторите новый пароль</label>
+   <input id="confirmPassword" type="password"
+    minlength="8" autocomplete="new-password"
+    placeholder="Повторите пароль">
+
+   <button id="savePasswordButton"
+    onclick="saveNewPassword()">СОХРАНИТЬ НОВЫЙ ПАРОЛЬ</button>
+
    <p id="recoveryMessage" class="message hidden"></p>
   </div>
 
@@ -101,27 +114,37 @@ hr{border:0;border-top:1px solid #eee;margin:22px 0}
    <h3>Управление магазином</h3>
    <p>Вы вошли как владелец MOTO DOCTOR.</p>
    <button onclick="logout()">ВЫЙТИ</button>
+
    <hr>
    <h3>Добавить / изменить товар</h3>
    <input id="editId" type="hidden">
+
    <label>Название товара</label>
    <input id="pName" placeholder="Название">
+
    <label>Описание</label>
    <textarea id="pDescription" placeholder="Описание"></textarea>
+
    <label>Категория</label>
    <input id="pCategory" placeholder="Например: Электрика">
+
    <label>Цена (₸)</label>
    <input id="pPrice" type="number" min="0" placeholder="Цена">
+
    <label>Количество на складе</label>
    <input id="pStock" type="number" min="0" placeholder="Остаток">
+
    <label>Ссылка на фотографию</label>
    <input id="pImage" placeholder="https://...">
+
    <button onclick="saveProduct()">СОХРАНИТЬ ТОВАР</button>
    <button onclick="clearProduct()">ОЧИСТИТЬ</button>
+
    <hr>
    <h3>📦 Заказы покупателей</h3>
    <button onclick="loadOrders()">ОБНОВИТЬ ЗАКАЗЫ</button>
    <div id="orders"></div>
+
    <hr>
    <h3>📋 Мои товары</h3>
    <div id="adminProducts"></div>
@@ -139,14 +162,18 @@ hr{border:0;border-top:1px solid #eee;margin:22px 0}
 const SUPABASE_URL="https://nmdwvafumdhycjlvqger.supabase.co";
 const SUPABASE_KEY="sb_publishable_2PzUVZ072_2e9dSDg9KF_Q_sk6U6X52";
 
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
- auth:{
-  persistSession:true,
-  autoRefreshToken:true,
-  detectSessionInUrl:true,
-  flowType:"pkce"
+const db=window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY,
+ {
+  auth:{
+   persistSession:true,
+   autoRefreshToken:true,
+   detectSessionInUrl:true,
+   flowType:"pkce"
+  }
  }
-});
+);
 
 let products=[];
 let cart=[];
@@ -154,9 +181,9 @@ let category="Все";
 let isAdmin=false;
 let recoveringPassword=false;
 let checkingAdmin=false;
+let recoverySessionReady=false;
 
 const money=n=>Number(n||0).toLocaleString("ru-RU")+" ₸";
-
 function el(id){return document.getElementById(id)}
 
 function msg(id,text){
@@ -166,7 +193,7 @@ function msg(id,text){
 
 function escapeHTML(v){
  return String(v??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  })[c]);
 }
 
@@ -179,6 +206,7 @@ function safeURL(v){
 
 function showLogin(){
  recoveringPassword=false;
+ recoverySessionReady=false;
  el("loginBox").classList.remove("hidden");
  el("adminBox").classList.add("hidden");
  el("recoveryBox").classList.add("hidden");
@@ -186,6 +214,7 @@ function showLogin(){
 
 function showRecovery(){
  recoveringPassword=true;
+ isAdmin=false;
  el("loginBox").classList.add("hidden");
  el("adminBox").classList.add("hidden");
  el("recoveryBox").classList.remove("hidden");
@@ -221,19 +250,23 @@ async function forgotPassword(){
   return;
  }
 
- const button=document.querySelector('#loginBox button[onclick="forgotPassword()"]');
+ const button=document.querySelector(
+  '#loginBox button[onclick="forgotPassword()"]'
+ );
+
  button.disabled=true;
  button.textContent="ОТПРАВКА...";
 
  try{
   const {error}=await db.auth.resetPasswordForEmail(email,{
-   redirectTo:"https://motodoctorkz.github.io/moto-doctor-store/"
+   redirectTo:
+    "https://motodoctorkz.github.io/moto-doctor-store/?recovery=1"
   });
 
   if(error){
    alert("Ошибка отправки: "+error.message);
   }else{
-   alert("Запрос отправлен. Проверьте почту и папку СПАМ.");
+   alert("Письмо отправлено. Проверьте почту и папку СПАМ.");
   }
  }catch(e){
   alert("Ошибка: "+e.message);
@@ -252,6 +285,7 @@ async function saveNewPassword(){
   msg("recoveryMessage","Пароль должен содержать минимум 8 символов.");
   return;
  }
+
  if(password!==confirm){
   msg("recoveryMessage","Пароли не совпадают.");
   return;
@@ -261,14 +295,40 @@ async function saveNewPassword(){
  button.textContent="СОХРАНЕНИЕ...";
 
  try{
-  const {error}=await db.auth.updateUser({password});
-  if(error) throw error;
+  // Проверяем наличие активной сессии восстановления
+  const {data:sessionData,error:sessionError}=await db.auth.getSession();
 
-  alert("Пароль успешно изменён!");
+  if(sessionError)throw sessionError;
+
+  if(!sessionData.session){
+   throw new Error(
+    "Ссылка восстановления недействительна или устарела. Запросите новое письмо."
+   );
+  }
+
+  // Устанавливаем новый пароль
+  const {data,error}=await db.auth.updateUser({password});
+
+  if(error)throw error;
+  if(!data.user)throw new Error("Не удалось подтвердить изменение пароля.");
+
+  recoveringPassword=false;
+  recoverySessionReady=false;
+
   el("newPassword").value="";
   el("confirmPassword").value="";
-  recoveringPassword=false;
+
+  // Удаляем параметры восстановления из адресной строки
+  history.replaceState(
+   {},
+   document.title,
+   location.pathname
+  );
+
+  alert("Пароль успешно изменён!");
+
   await checkAdmin();
+
  }catch(e){
   msg("recoveryMessage","Ошибка: "+e.message);
  }finally{
@@ -286,10 +346,12 @@ async function logout(){
 
 async function checkAdmin(){
  if(checkingAdmin||recoveringPassword)return;
+
  checkingAdmin=true;
 
  try{
   const {data,error:userError}=await db.auth.getUser();
+
   if(userError||!data.user){
    isAdmin=false;
    showLogin();
@@ -317,12 +379,14 @@ async function checkAdmin(){
   }
 
   isAdmin=true;
+
   el("loginBox").classList.add("hidden");
   el("recoveryBox").classList.add("hidden");
   el("adminBox").classList.remove("hidden");
 
   await loadProducts();
   await loadOrders();
+
  }catch(e){
   showLogin();
   alert("Ошибка: "+e.message);
@@ -335,22 +399,31 @@ async function checkAdmin(){
 
 async function loadProducts(){
  const {data,error}=await db.from("products")
-  .select("*").eq("active",true).order("created_at",{ascending:false});
+  .select("*")
+  .eq("active",true)
+  .order("created_at",{ascending:false});
 
  if(error){
-  el("products").textContent="Ошибка загрузки товаров: "+error.message;
+  el("products").textContent=
+   "Ошибка загрузки товаров: "+error.message;
   return;
  }
+
  products=data||[];
  renderCategories();
  renderProducts();
+
  if(isAdmin)renderAdminProducts();
 }
 
 function renderCategories(){
- const cats=["Все",...new Set(products.map(p=>p.category).filter(Boolean))];
+ const cats=["Все",...new Set(
+  products.map(p=>p.category).filter(Boolean)
+ )];
+
  el("categories").innerHTML=cats.map(c=>
-  `<button class="${category===c?"active":""}" onclick='setCategory(${JSON.stringify(c)})'>${escapeHTML(c)}</button>`
+  `<button class="${category===c?"active":""}"
+  onclick='setCategory(${JSON.stringify(c)})'>${escapeHTML(c)}</button>`
  ).join("");
 }
 
@@ -362,6 +435,7 @@ function setCategory(c){
 
 function renderProducts(){
  const q=el("search").value.toLowerCase();
+
  const list=products.filter(p=>
   (category==="Все"||p.category===category)&&
   (p.name||"").toLowerCase().includes(q)
@@ -369,15 +443,18 @@ function renderProducts(){
 
  el("products").innerHTML=list.length?list.map(p=>`
   <article class="product">
-   <img src="${escapeHTML(safeURL(p.image_url))}" alt="${escapeHTML(p.name)}"
+   <img src="${escapeHTML(safeURL(p.image_url))}"
+    alt="${escapeHTML(p.name)}"
     onerror="this.src='https://placehold.co/300x200?text=MOTO+DOCTOR'">
+
    <div class="info">
     <h3>${escapeHTML(p.name)}</h3>
     <small>${escapeHTML(p.category||"Запчасти")}</small>
     <p>${escapeHTML(p.description||"")}</p>
     <div class="price">${money(p.price_kzt)}</div>
     <div class="stock">В наличии: ${Number(p.stock)||0}</div>
-    <button onclick="addCart('${escapeHTML(p.id)}')" ${Number(p.stock)<=0?"disabled":""}>В КОРЗИНУ</button>
+    <button onclick="addCart('${escapeHTML(p.id)}')"
+     ${Number(p.stock)<=0?"disabled":""}>В КОРЗИНУ</button>
    </div>
   </article>
  `).join(""):"Товары не найдены";
@@ -387,18 +464,26 @@ function renderProducts(){
 
 function addCart(id){
  const p=products.find(x=>String(x.id)===String(id));
+
  if(!p||Number(p.stock)<=0)return alert("Товар закончился");
 
  const item=cart.find(x=>String(x.id)===String(id));
+
  if(item){
-  if(item.quantity>=Number(p.stock))return alert("Недостаточно товара");
+  if(item.quantity>=Number(p.stock))
+   return alert("Недостаточно товара");
   item.quantity++;
- }else cart.push({...p,quantity:1});
+ }else{
+  cart.push({...p,quantity:1});
+ }
+
  updateCart();
 }
 
 function updateCart(){
- el("cartCount").textContent=cart.reduce((s,x)=>s+x.quantity,0);
+ el("cartCount").textContent=
+  cart.reduce((s,x)=>s+x.quantity,0);
+
  el("cartItems").innerHTML=cart.map(x=>`
   <div class="cart-item">
    ${escapeHTML(x.name)} × ${x.quantity}
@@ -406,7 +491,10 @@ function updateCart(){
    <button onclick="removeCart('${escapeHTML(x.id)}')">✕</button>
   </div>
  `).join("");
- el("cartTotal").textContent=money(cart.reduce((s,x)=>s+x.price_kzt*x.quantity,0));
+
+ el("cartTotal").textContent=money(
+  cart.reduce((s,x)=>s+x.price_kzt*x.quantity,0)
+ );
 }
 
 function removeCart(id){
@@ -414,15 +502,20 @@ function removeCart(id){
  updateCart();
 }
 
-function showCart(){el("cart").classList.toggle("hidden");}
+function showCart(){
+ el("cart").classList.toggle("hidden");
+}
 
-// ЗАКАЗЫ
+// ЗАКАЗЫ ПОКУПАТЕЛЕЙ
 
 el("orderForm").addEventListener("submit",async e=>{
  e.preventDefault();
+
  if(!cart.length)return alert("Корзина пуста");
 
- const total=cart.reduce((s,x)=>s+x.price_kzt*x.quantity,0);
+ const total=cart.reduce(
+  (s,x)=>s+x.price_kzt*x.quantity,0
+ );
 
  try{
   const {data:order,error}=await db.from("orders").insert({
@@ -445,13 +538,16 @@ el("orderForm").addEventListener("submit",async e=>{
   }));
 
   const {error:itemError}=await db.from("order_items").insert(items);
+
   if(itemError)throw itemError;
 
   alert("Спасибо! Заказ отправлен.");
+
   cart=[];
   updateCart();
   e.target.reset();
   el("cart").classList.add("hidden");
+
  }catch(error){
   alert("Ошибка заказа: "+error.message);
  }
@@ -460,8 +556,10 @@ el("orderForm").addEventListener("submit",async e=>{
 // УПРАВЛЕНИЕ ТОВАРАМИ
 
 function clearProduct(){
- ["editId","pName","pDescription","pCategory","pPrice","pStock","pImage"]
- .forEach(id=>el(id).value="");
+ [
+  "editId","pName","pDescription","pCategory",
+  "pPrice","pStock","pImage"
+ ].forEach(id=>el(id).value="");
 }
 
 async function saveProduct(){
@@ -472,8 +570,10 @@ async function saveProduct(){
  const price=Number(el("pPrice").value);
  const stock=Number(el("pStock").value);
 
- if(!name||!Number.isFinite(price)||price<0||!Number.isInteger(stock)||stock<0)
+ if(!name||!Number.isFinite(price)||price<0||
+    !Number.isInteger(stock)||stock<0){
   return alert("Проверьте название, цену и количество.");
+ }
 
  const item={
   name,
@@ -490,6 +590,7 @@ async function saveProduct(){
   :await db.from("products").insert(item);
 
  if(result.error)return alert("Ошибка: "+result.error.message);
+
  alert("Товар сохранён!");
  clearProduct();
  await loadProducts();
@@ -509,6 +610,7 @@ function renderAdminProducts(){
 function editProduct(id){
  const p=products.find(x=>String(x.id)===String(id));
  if(!p)return;
+
  el("editId").value=p.id;
  el("pName").value=p.name||"";
  el("pDescription").value=p.description||"";
@@ -516,13 +618,21 @@ function editProduct(id){
  el("pPrice").value=p.price_kzt;
  el("pStock").value=p.stock;
  el("pImage").value=p.image_url||"";
- window.scrollTo({top:document.querySelector(".panel:last-of-type").offsetTop,behavior:"smooth"});
+
+ window.scrollTo({
+  top:document.querySelector(".panel:last-of-type").offsetTop,
+  behavior:"smooth"
+ });
 }
 
 async function deleteProduct(id){
  if(!confirm("Убрать товар из магазина?"))return;
- const {error}=await db.from("products").update({active:false}).eq("id",id);
+
+ const {error}=await db.from("products")
+  .update({active:false}).eq("id",id);
+
  if(error)return alert(error.message);
+
  await loadProducts();
 }
 
@@ -530,9 +640,13 @@ async function deleteProduct(id){
 
 async function loadOrders(){
  if(!isAdmin)return;
+
  el("orders").textContent="Загрузка заказов...";
 
- const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});
+ const {data,error}=await db.from("orders")
+  .select("*")
+  .order("created_at",{ascending:false});
+
  if(error){
   el("orders").textContent="Ошибка: "+error.message;
   return;
@@ -552,8 +666,12 @@ async function loadOrders(){
      `<option ${o.status===s?"selected":""}>${s}</option>`
     ).join("")}
    </select>
-   <button onclick="changeStatus('${escapeHTML(o.id)}')">Сохранить статус</button>
-   <button onclick="showOrderItems('${escapeHTML(o.id)}')">Состав заказа</button>
+   <button onclick="changeStatus('${escapeHTML(o.id)}')">
+    Сохранить статус
+   </button>
+   <button onclick="showOrderItems('${escapeHTML(o.id)}')">
+    Состав заказа
+   </button>
    <div id="items-${escapeHTML(o.id)}"></div>
   </div>
  `).join(""):"Заказов пока нет";
@@ -561,34 +679,52 @@ async function loadOrders(){
 
 async function changeStatus(id){
  const status=el("status-"+id).value;
- const {error}=await db.from("orders").update({status}).eq("id",id);
+
+ const {error}=await db.from("orders")
+  .update({status}).eq("id",id);
+
  if(error)return alert(error.message);
+
  alert("Статус обновлён");
 }
 
 async function showOrderItems(id){
  const box=el("items-"+id);
- const {data,error}=await db.from("order_items").select("*").eq("order_id",id);
- if(error){box.textContent=error.message;return;}
+
+ const {data,error}=await db.from("order_items")
+  .select("*").eq("order_id",id);
+
+ if(error){
+  box.textContent=error.message;
+  return;
+ }
+
  box.innerHTML=data.map(x=>
-  `<p>${escapeHTML(x.product_name)} × ${x.quantity} — ${money(x.price_kzt*x.quantity)}</p>`
+  `<p>${escapeHTML(x.product_name)} × ${x.quantity}
+  — ${money(x.price_kzt*x.quantity)}</p>`
  ).join("");
 }
 
-// АВТОРИЗАЦИЯ И ВОССТАНОВЛЕНИЕ
+// ВОССТАНОВЛЕНИЕ ПАРОЛЯ И АВТОРИЗАЦИЯ
 
 db.auth.onAuthStateChange((event,session)=>{
  if(event==="PASSWORD_RECOVERY"){
   showRecovery();
+  recoverySessionReady=!!session;
   return;
  }
+
  if(event==="SIGNED_OUT"){
   isAdmin=false;
-  showLogin();
+
+  if(!recoveringPassword){
+   showLogin();
+  }
   return;
  }
+
  if(event==="SIGNED_IN"&&!recoveringPassword){
-  setTimeout(()=>checkAdmin(),200);
+  setTimeout(()=>checkAdmin(),300);
  }
 });
 
@@ -596,28 +732,63 @@ async function initializeAuth(){
  const params=new URLSearchParams(location.search);
  const hash=new URLSearchParams(location.hash.replace(/^#/,""));
 
- const error=params.get("error_description")||hash.get("error_description");
+ const error=
+  params.get("error_description")||
+  hash.get("error_description");
+
  if(error){
   showLogin();
   alert("Ошибка ссылки: "+error);
   return;
  }
 
+ // Проверяем, пришёл ли пользователь именно из письма
+ const recoveryIntent=
+  params.get("recovery")==="1"||
+  params.get("type")==="recovery"||
+  hash.get("type")==="recovery";
+
+ if(recoveryIntent){
+  // ВАЖНО: блокируем обычный вход до получения сессии
+  showRecovery();
+ }
+
  try{
+  // Supabase обрабатывает PKCE code и получает сессию
   const {data,error}=await db.auth.getSession();
+
   if(error)throw error;
 
-  const recovery=params.get("type")==="recovery"||hash.get("type")==="recovery";
+  if(recoveryIntent){
+   if(!data.session){
+    msg(
+     "recoveryMessage",
+     "Не удалось подтвердить ссылку. Запросите новое письмо для восстановления пароля."
+    );
+    return;
+   }
 
-  if(recovery){
+   recoverySessionReady=true;
    showRecovery();
    return;
   }
 
-  if(data.session)await checkAdmin();
+  if(data.session){
+   await checkAdmin();
+  }else{
+   showLogin();
+  }
+
  }catch(e){
   console.error(e);
-  alert("Ошибка авторизации: "+e.message);
+
+  if(recoveryIntent){
+   showRecovery();
+   msg("recoveryMessage","Ошибка подтверждения ссылки: "+e.message);
+  }else{
+   showLogin();
+   alert("Ошибка авторизации: "+e.message);
+  }
  }
 }
 
@@ -625,6 +796,7 @@ async function initializeAuth(){
 
 loadProducts();
 initializeAuth();
+
 </script>
 </body>
 </html>
