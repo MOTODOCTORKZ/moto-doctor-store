@@ -504,25 +504,24 @@ async function saveNewPassword(){
   button.textContent = "СОХРАНИТЬ НОВЫЙ ПАРОЛЬ";
  }
 }
-
-// ===============================
-// ПРОВЕРКА ПРАВ ВЛАДЕЛЬЦА
-// ===============================
-
 async function checkAdmin(){
  if(checkingAdmin || recoveringPassword) return;
+
  checkingAdmin = true;
 
  try{
-  const {data:{user},error:userError} = await db.auth.getUser();
+  const {data,error:userError} = await db.auth.getUser();
 
-  if(userError || !user){
+  if(userError || !data.user){
    isAdmin = false;
    showLogin();
    return;
   }
 
-  const {data,error} = await db
+  const user = data.user;
+
+  // Проверяем права владельца
+  const {data:admin,error} = await db
    .from("admins")
    .select("user_id, role")
    .eq("user_id",user.id)
@@ -530,15 +529,16 @@ async function checkAdmin(){
 
   if(error){
    isAdmin = false;
-   console.error("Admin check error:",error);
-   alert("Ошибка проверки прав: "+error.message);
+   console.error("Ошибка проверки admins:",error.message);
+   alert("Ошибка таблицы admins: " + error.message);
+   showLogin();
    return;
   }
 
-  if(!data || data.role!=="owner"){
+  if(!admin || admin.role !== "owner"){
    isAdmin = false;
+   alert("У аккаунта нет прав владельца.");
    await db.auth.signOut();
-   alert("У этого аккаунта нет прав владельца.");
    showLogin();
    return;
   }
@@ -552,14 +552,12 @@ async function checkAdmin(){
   await loadProducts();
   await loadOrders();
 
+ }catch(error){
+  console.error(error);
+  alert("Ошибка проверки владельца: " + error.message);
  }finally{
   checkingAdmin = false;
  }
-}
-
-async function logout(){
- await db.auth.signOut();
- location.reload();
 }
 
 // ===============================
