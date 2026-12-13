@@ -393,92 +393,112 @@ async function adminLogin(){
  const email = document.getElementById("adminEmail").value.trim();
  const password = document.getElementById("adminPassword").value;
 
- if(!email || !password)
-  return alert("Введите email и пароль");
+ if(!email || !password){
+  alert("Введите Email и пароль");
+  return;
+ }
 
  const {error} = await db.auth.signInWithPassword({
   email,
   password
  });
 
- if(error)
-  return alert("Ошибка входа: "+error.message);
+ if(error){
+  alert("Ошибка входа: " + error.message);
+  return;
+ }
 
  recoveringPassword = false;
  await checkAdmin();
 }
 
 // ===============================
-// ВОССТАНОВЛЕНИЕ ПАРОЛЯ
+// ОТПРАВКА ПИСЬМА ДЛЯ ВОССТАНОВЛЕНИЯ
 // ===============================
 
-async function sendRecovery() {
-    const email = document.getElementById("adminEmail").value.trim();
+async function sendRecovery(){
+ const email = document.getElementById("adminEmail").value.trim();
+ const button = document.querySelector(
+  '#loginBox button[onclick="sendRecovery()"]'
+ );
 
-    if (!email) {
-        alert("Введите Email владельца");
-        return;
-    }
-
-    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin
-    });
-
-    if (error) {
-        alert("Ошибка: " + error.message);
-    } else {
-        alert("Письмо для восстановления пароля отправлено на " + email);
-    }
-}
-
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-  alert("Проверьте правильность email");
+ if(!email){
+  alert("Сначала введите Email владельца");
+  document.getElementById("adminEmail").focus();
   return;
  }
 
- const redirectURL =
-  "https://motodoctorkz.github.io/moto-doctor-store/";
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  alert("Проверьте правильность Email");
+  return;
+ }
+
+ const oldText = button.textContent;
+ button.disabled = true;
+ button.textContent = "ОТПРАВКА...";
 
  try{
   const {error} = await db.auth.resetPasswordForEmail(email,{
-   redirectTo:redirectURL
+   redirectTo:"https://motodoctorkz.github.io/moto-doctor-store/"
   });
 
   if(error){
-   alert("Ошибка отправки: "+error.message);
-   return;
+   alert("Ошибка отправки: " + error.message);
+  }else{
+   alert("Письмо отправлено на " + email +
+    ". Проверьте входящие и папку СПАМ.");
   }
 
-  alert("Письмо отправлено! Проверьте входящие и папку СПАМ.");
-
  }catch(error){
-  alert("Ошибка: "+error.message);
+  alert("Ошибка: " + error.message);
+ }finally{
+  button.disabled = false;
+  button.textContent = oldText;
  }
 }
 
+// ===============================
+// УСТАНОВКА НОВОГО ПАРОЛЯ
+// ===============================
+
+async function saveNewPassword(){
+ const password = document.getElementById("newPassword").value;
+ const confirmPassword = document.getElementById("confirmPassword").value;
+ const button = document.getElementById("savePasswordButton");
+
+ if(password.length < 8){
+  recoveryError("Пароль должен содержать минимум 8 символов.");
+  return;
+ }
+
+ if(password !== confirmPassword){
+  recoveryError("Пароли не совпадают.");
+  return;
+ }
+
+ button.disabled = true;
+ button.textContent = "СОХРАНЕНИЕ...";
+
  try{
-  const {data,error} = await db.auth.updateUser({
+  const {error} = await db.auth.updateUser({
    password:password
   });
 
-  if(error)
+  if(error){
    throw error;
+  }
 
-  alert("Пароль MOTO DOCTOR успешно изменён!");
+  alert("Новый пароль успешно сохранён!");
 
   document.getElementById("newPassword").value = "";
   document.getElementById("confirmPassword").value = "";
 
   recoveringPassword = false;
 
-  if(data.user){
-   await checkAdmin();
-  }else{
-   showLogin();
-  }
+  await checkAdmin();
 
  }catch(error){
-  recoveryError("Не удалось изменить пароль: "+error.message);
+  recoveryError("Не удалось изменить пароль: " + error.message);
  }finally{
   button.disabled = false;
   button.textContent = "СОХРАНИТЬ НОВЫЙ ПАРОЛЬ";
