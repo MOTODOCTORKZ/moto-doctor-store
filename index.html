@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -13,14 +12,15 @@ body{margin:0;font-family:Arial,sans-serif;background:#f5f5f5;color:#171717}
 header{background:#111;color:white;padding:17px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .logo{font-size:25px;font-weight:900;letter-spacing:1px}
 .logo span{color:var(--red)}
-header button,.btn{border:0;background:var(--red);color:white;padding:12px 17px;border-radius:7px;font-weight:bold;cursor:pointer}
+button,.btn{border:0;background:var(--red);color:white;padding:12px 17px;border-radius:7px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 .hero{background:#181818;color:white;padding:35px 6%;border-bottom:4px solid var(--red)}
 .hero h1{font-size:32px;margin:0 0 10px}
 .hero p{color:#ccc}
 main{max-width:1200px;margin:auto;padding:20px}
 .search{width:100%;padding:15px;border:1px solid #ddd;border-radius:9px;font-size:16px;margin-bottom:15px}
 .categories{display:flex;gap:8px;overflow:auto;margin-bottom:20px;padding-bottom:8px}
-.categories button{white-space:nowrap;border:0;background:white;padding:11px 16px;border-radius:20px;cursor:pointer}
+.categories button{white-space:nowrap;background:white;color:#111;padding:11px 16px;border-radius:20px}
 .categories button.active{background:#111;color:white}
 .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}
 .product{background:white;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px #0001}
@@ -33,14 +33,18 @@ main{max-width:1200px;margin:auto;padding:20px}
 .panel{background:white;border-radius:10px;padding:18px;margin:20px 0}
 input,textarea,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:7px;margin:6px 0 12px;font-size:15px}
 label{font-size:13px;font-weight:bold}
-.cart-item{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee;padding:10px 0}
+.cart-item{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee;padding:10px 0;align-items:center}
 .hidden{display:none!important}
 footer{background:#111;color:#aaa;text-align:center;padding:25px;margin-top:35px}
 .admin{border-top:4px solid var(--red)}
 .admin h2{margin-top:0}
 .order{border:1px solid #ddd;padding:12px;border-radius:8px;margin:10px 0}
 small{color:#777}
-@media(min-width:700px){.products{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.product img{height:190px}}
+hr{border:0;border-top:1px solid #eee;margin:22px 0}
+@media(min-width:700px){
+.products{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.product img{height:190px}
+}
 </style>
 </head>
 <body>
@@ -57,19 +61,19 @@ small{color:#777}
 </section>
 
 <main>
- <input id="search" class="search" placeholder="🔍 Поиск мотозапчастей..." oninput="renderProducts()">
+ <input id="search" class="search"
+ placeholder="🔍 Поиск мотозапчастей..."
+ oninput="renderProducts()">
 
  <div class="categories" id="categories"></div>
-
- <div id="products" class="products">
-  Загрузка товаров...
- </div>
+ <div id="products" class="products">Загрузка товаров...</div>
 
  <section id="cart" class="panel hidden">
   <h2>🛒 Корзина</h2>
   <div id="cartItems"></div>
-  <h3>Итого: <span id="cartTotal">0</span> ₸</h3>
+  <h3>Итого: <span id="cartTotal">0</span></h3>
   <h3>Оформление заказа</h3>
+
   <form id="orderForm">
    <label>Ваше имя</label>
    <input id="customerName" required placeholder="Имя">
@@ -85,33 +89,52 @@ small{color:#777}
 
  <section class="panel admin">
   <h2>🔐 Кабинет владельца</h2>
+
   <div id="loginBox">
    <p>Вход для администратора магазина</p>
    <input id="adminEmail" type="email" placeholder="Email владельца">
    <input id="adminPassword" type="password" placeholder="Пароль">
    <button class="btn" onclick="adminLogin()">ВОЙТИ</button>
+   <button class="btn" onclick="sendRecovery()">ЗАБЫЛИ ПАРОЛЬ?</button>
+  </div>
+
+  <div id="recoveryBox" class="hidden">
+   <h3>🔑 Установка нового пароля</h3>
+   <p>Введите новый пароль для своего аккаунта.</p>
+   <input id="newPassword" type="password"
+    minlength="8" placeholder="Новый пароль">
+   <button class="btn" onclick="saveNewPassword()">
+    СОХРАНИТЬ НОВЫЙ ПАРОЛЬ
+   </button>
   </div>
 
   <div id="adminBox" class="hidden">
    <h3>Управление магазином</h3>
-   <p>Вы вошли как владелец.</p>
+   <p>Вы вошли как владелец MOTO DOCTOR.</p>
    <button class="btn" onclick="logout()">ВЫЙТИ</button>
 
    <hr>
    <h3>Добавить / изменить товар</h3>
    <input id="editId" type="hidden">
+
    <label>Название товара</label>
    <input id="pName" placeholder="Название">
+
    <label>Описание</label>
    <textarea id="pDescription" placeholder="Описание товара"></textarea>
+
    <label>Категория</label>
    <input id="pCategory" placeholder="Например: Электрика">
+
    <label>Цена (₸)</label>
    <input id="pPrice" type="number" min="0" placeholder="Цена">
+
    <label>Количество на складе</label>
    <input id="pStock" type="number" min="0" placeholder="Остаток">
+
    <label>Ссылка на фотографию</label>
    <input id="pImage" placeholder="https://...">
+
    <button class="btn" onclick="saveProduct()">СОХРАНИТЬ ТОВАР</button>
    <button onclick="clearProduct()">ОЧИСТИТЬ</button>
 
@@ -137,87 +160,135 @@ small{color:#777}
 const SUPABASE_URL = "https://nmdwvafumdhycjlvqger.supabase.co";
 const SUPABASE_KEY = "sb_publishable_2PzUVZ072_2e9dSDg9KF_Q_sk6U6X52";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
 
 let products = [];
 let cart = [];
 let category = "Все";
 let isAdmin = false;
+let checkingAdmin = false;
 
-const money = n => Number(n).toLocaleString("ru-RU")+" ₸";
+const money = n =>
+ Number(n || 0).toLocaleString("ru-RU") + " ₸";
+
+// ===============================
+// ТОВАРЫ
+// ===============================
 
 async function loadProducts(){
- const {data,error}=await db.from("products")
-  .select("*").eq("active",true).order("created_at",{ascending:false});
+ const {data,error} = await db.from("products")
+  .select("*")
+  .eq("active",true)
+  .order("created_at",{ascending:false});
 
  if(error){
-  document.getElementById("products").textContent="Ошибка загрузки товаров: "+error.message;
+  document.getElementById("products").textContent =
+   "Ошибка загрузки товаров: " + error.message;
   return;
  }
- products=data||[];
+
+ products = data || [];
  renderCategories();
  renderProducts();
+
  if(isAdmin) renderAdminProducts();
 }
 
 function renderCategories(){
- const cats=["Все",...new Set(products.map(p=>p.category).filter(Boolean))];
- document.getElementById("categories").innerHTML=cats.map(c=>
-  `<button class="${category===c?'active':''}" onclick="setCategory(${JSON.stringify(c).replace(/"/g,'&quot;')})">${escapeHTML(c)}</button>`
- ).join("");
+ const cats = [
+  "Все",
+  ...new Set(products.map(p=>p.category).filter(Boolean))
+ ];
+
+ document.getElementById("categories").innerHTML =
+  cats.map(c=>`
+   <button class="${category===c?'active':''}"
+    onclick='setCategory(${JSON.stringify(c)})'>
+    ${escapeHTML(c)}
+   </button>
+  `).join("");
 }
 
 function setCategory(c){
- category=c;
+ category = c;
  renderCategories();
  renderProducts();
 }
 
 function renderProducts(){
- const q=document.getElementById("search").value.toLowerCase();
- const list=products.filter(p=>
-  (category==="Все"||p.category===category)&&
+ const q = document.getElementById("search").value.toLowerCase();
+
+ const list = products.filter(p=>
+  (category==="Все" || p.category===category) &&
   (p.name||"").toLowerCase().includes(q)
  );
 
- document.getElementById("products").innerHTML=list.length?list.map(p=>`
- <article class="product">
-  <img src="${safeURL(p.image_url)}" alt="${escapeHTML(p.name)}"
-   onerror="this.src='https://placehold.co/300x200?text=MOTO+DOCTOR'">
-  <div class="info">
-   <h3>${escapeHTML(p.name)}</h3>
-   <small>${escapeHTML(p.category||"Запчасти")}</small>
-   <div class="price">${money(p.price_kzt)}</div>
-   <div class="stock">В наличии: ${Number(p.stock)||0}</div>
-   <button class="btn" onclick="addCart('${p.id}')" ${Number(p.stock)<=0?'disabled':''}>В КОРЗИНУ</button>
-  </div>
- </article>`).join(""):"Товары не найдены";
+ document.getElementById("products").innerHTML =
+  list.length ? list.map(p=>`
+   <article class="product">
+    <img src="${safeURL(p.image_url)}"
+     alt="${escapeHTML(p.name)}"
+     onerror="this.src='https://placehold.co/300x200?text=MOTO+DOCTOR'">
+    <div class="info">
+     <h3>${escapeHTML(p.name)}</h3>
+     <small>${escapeHTML(p.category||"Запчасти")}</small>
+     <div class="price">${money(p.price_kzt)}</div>
+     <div class="stock">В наличии: ${Number(p.stock)||0}</div>
+     <button class="btn"
+      onclick="addCart('${p.id}')"
+      ${Number(p.stock)<=0?'disabled':''}>
+      В КОРЗИНУ
+     </button>
+    </div>
+   </article>
+  `).join("") : "Товары не найдены";
 }
 
+// ===============================
+// КОРЗИНА
+// ===============================
+
 function addCart(id){
- const p=products.find(x=>x.id===id);
- if(!p||p.stock<=0)return alert("Товар закончился");
- const item=cart.find(x=>x.id===id);
+ const p = products.find(x=>x.id===id);
+
+ if(!p || Number(p.stock)<=0)
+  return alert("Товар закончился");
+
+ const item = cart.find(x=>x.id===id);
+
  if(item){
-  if(item.quantity>=p.stock)return alert("Недостаточно товара на складе");
+  if(item.quantity>=Number(p.stock))
+   return alert("Недостаточно товара на складе");
   item.quantity++;
- }else cart.push({...p,quantity:1});
+ }else{
+  cart.push({...p,quantity:1});
+ }
+
  updateCart();
 }
 
 function updateCart(){
- document.getElementById("cartCount").textContent=cart.reduce((s,x)=>s+x.quantity,0);
- document.getElementById("cartItems").innerHTML=cart.map(x=>`
- <div class="cart-item">
-  <span>${escapeHTML(x.name)} × ${x.quantity}</span>
-  <b>${money(x.price_kzt*x.quantity)}</b>
-  <button onclick="removeCart('${x.id}')">✕</button>
- </div>`).join("");
- document.getElementById("cartTotal").textContent=money(cart.reduce((s,x)=>s+x.price_kzt*x.quantity,0));
+ document.getElementById("cartCount").textContent =
+  cart.reduce((s,x)=>s+x.quantity,0);
+
+ document.getElementById("cartItems").innerHTML =
+  cart.map(x=>`
+   <div class="cart-item">
+    <span>${escapeHTML(x.name)} × ${x.quantity}</span>
+    <b>${money(x.price_kzt*x.quantity)}</b>
+    <button onclick="removeCart('${x.id}')">✕</button>
+   </div>
+  `).join("");
+
+ document.getElementById("cartTotal").textContent =
+  money(cart.reduce((s,x)=>s+x.price_kzt*x.quantity,0));
 }
 
 function removeCart(id){
- cart=cart.filter(x=>x.id!==id);
+ cart = cart.filter(x=>x.id!==id);
  updateCart();
 }
 
@@ -225,18 +296,23 @@ function showCart(){
  document.getElementById("cart").classList.toggle("hidden");
 }
 
+// ===============================
+// ОФОРМЛЕНИЕ ЗАКАЗА
+// ===============================
+
 document.getElementById("orderForm").addEventListener("submit",async e=>{
  e.preventDefault();
- if(!cart.length)return alert("Корзина пуста");
 
- const name=document.getElementById("customerName").value.trim();
- const phone=document.getElementById("phone").value.trim();
- const address=document.getElementById("address").value.trim();
- const comment=document.getElementById("comment").value.trim();
+ if(!cart.length) return alert("Корзина пуста");
 
- const total=cart.reduce((s,x)=>s+x.price_kzt*x.quantity,0);
+ const name = document.getElementById("customerName").value.trim();
+ const phone = document.getElementById("phone").value.trim();
+ const address = document.getElementById("address").value.trim();
+ const comment = document.getElementById("comment").value.trim();
 
- const {data:order,error}=await db.from("orders").insert({
+ const total = cart.reduce((s,x)=>s+x.price_kzt*x.quantity,0);
+
+ const {data:order,error} = await db.from("orders").insert({
   customer_name:name,
   phone:phone,
   address:address,
@@ -245,9 +321,9 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
   status:"Новый"
  }).select().single();
 
- if(error)return alert("Ошибка заказа: "+error.message);
+ if(error) return alert("Ошибка заказа: "+error.message);
 
- const items=cart.map(x=>({
+ const items = cart.map(x=>({
   order_id:order.id,
   product_id:x.id,
   product_name:x.name,
@@ -255,69 +331,135 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
   quantity:x.quantity
  }));
 
- const {error:itemError}=await db.from("order_items").insert(items);
+ const {error:itemError} = await db.from("order_items").insert(items);
 
  if(itemError){
-  alert("Заказ создан, но товары заказа не записались. Сообщите владельцу. "+itemError.message);
-  return;
+  return alert("Заказ создан, но товары заказа не записались: "+itemError.message);
  }
 
  alert("Спасибо! Заказ успешно отправлен.");
- cart=[];
+
+ cart = [];
  updateCart();
  e.target.reset();
  document.getElementById("cart").classList.add("hidden");
 });
 
-async function adminLogin(){
- const email=document.getElementById("adminEmail").value;
- const password=document.getElementById("adminPassword").value;
+// ===============================
+// ВХОД АДМИНИСТРАТОРА
+// ===============================
 
- const {error}=await db.auth.signInWithPassword({email,password});
- if(error)return alert("Ошибка входа: "+error.message);
+async function adminLogin(){
+ const email = document.getElementById("adminEmail").value.trim();
+ const password = document.getElementById("adminPassword").value;
+
+ if(!email || !password)
+  return alert("Введите email и пароль");
+
+ const {error} = await db.auth.signInWithPassword({
+  email,
+  password
+ });
+
+ if(error)
+  return alert("Ошибка входа: "+error.message);
 
  await checkAdmin();
 }
 
+// ===============================
+// ВОССТАНОВЛЕНИЕ ПАРОЛЯ
+// ===============================
+
+async function sendRecovery(){
+ const email = document.getElementById("adminEmail").value.trim();
+
+ if(!email)
+  return alert("Сначала введите email");
+
+ const {error} = await db.auth.resetPasswordForEmail(email,{
+  redirectTo:"https://motodoctorkz.github.io/moto-doctor-store/"
+ });
+
+ if(error)
+  return alert("Ошибка отправки: "+error.message);
+
+ alert("Письмо отправлено! Откройте почту и перейдите по ссылке.");
+}
+
+async function saveNewPassword(){
+ const password = document.getElementById("newPassword").value;
+
+ if(password.length<8)
+  return alert("Пароль должен содержать минимум 8 символов");
+
+ const {error} = await db.auth.updateUser({
+  password:password
+ });
+
+ if(error)
+  return alert("Ошибка изменения пароля: "+error.message);
+
+ alert("Пароль успешно изменён!");
+
+ document.getElementById("newPassword").value = "";
+ document.getElementById("recoveryBox").classList.add("hidden");
+
+ await checkAdmin();
+}
+
+// ===============================
+// ПРОВЕРКА ПРАВ ВЛАДЕЛЬЦА
+// ===============================
+
 async function checkAdmin(){
- const {data:{user}}=await db.auth.getUser();
- if(!user){
-  isAdmin=false;
-  document.getElementById("adminBox").classList.add("hidden");
-  document.getElementById("loginBox").classList.remove("hidden");
-  return;
+ if(checkingAdmin) return;
+ checkingAdmin = true;
+
+ try{
+  const {data:{user},error:userError} = await db.auth.getUser();
+
+  if(userError || !user){
+   isAdmin = false;
+   document.getElementById("adminBox").classList.add("hidden");
+   document.getElementById("loginBox").classList.remove("hidden");
+   return;
+  }
+
+  const {data,error} = await db
+   .from("admins")
+   .select("user_id, role")
+   .eq("user_id",user.id)
+   .maybeSingle();
+
+  if(error){
+   isAdmin = false;
+   console.error("Admin check error:",error);
+   alert("Ошибка проверки прав: "+error.message);
+   return;
+  }
+
+  if(!data || data.role!=="owner"){
+   isAdmin = false;
+   await db.auth.signOut();
+   alert("У этого аккаунта нет прав владельца.");
+   document.getElementById("adminBox").classList.add("hidden");
+   document.getElementById("loginBox").classList.remove("hidden");
+   return;
+  }
+
+  isAdmin = true;
+
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("recoveryBox").classList.add("hidden");
+  document.getElementById("adminBox").classList.remove("hidden");
+
+  await loadProducts();
+  await loadOrders();
+
+ }finally{
+  checkingAdmin = false;
  }
-
- const { data, error } = await db
-  .from("admins")
-  .select("user_id, role")
-  .eq("user_id", user.id)
-  .maybeSingle();
-
-if (error) {
-  console.error("Admin check error:", error);
-  alert("Ошибка проверки администратора: " + error.message);
-  return;
-}
-
-if (!data || data.role !== "owner") {
-  alert("У этого аккаунта нет прав");
-  return;
-}
-
-// Доступ владельца разрешён
-
- if(error||!data){
-  await db.auth.signOut();
-  alert("У этого аккаунта нет прав владельца.");
-  return;
- }
-
- isAdmin=true;
- document.getElementById("loginBox").classList.add("hidden");
- document.getElementById("adminBox").classList.remove("hidden");
- await loadProducts();
- await loadOrders();
 }
 
 async function logout(){
@@ -325,24 +467,33 @@ async function logout(){
  location.reload();
 }
 
+// ===============================
+// УПРАВЛЕНИЕ ТОВАРАМИ
+// ===============================
+
 function clearProduct(){
- ["editId","pName","pDescription","pCategory","pPrice","pStock","pImage"].forEach(id=>{
+ [
+  "editId","pName","pDescription","pCategory",
+  "pPrice","pStock","pImage"
+ ].forEach(id=>{
   document.getElementById(id).value="";
  });
 }
 
 async function saveProduct(){
- if(!isAdmin)return;
+ if(!isAdmin) return;
 
- const id=document.getElementById("editId").value;
- const name=document.getElementById("pName").value.trim();
- const price=Number(document.getElementById("pPrice").value);
- const stock=Number(document.getElementById("pStock").value);
+ const id = document.getElementById("editId").value;
+ const name = document.getElementById("pName").value.trim();
+ const price = Number(document.getElementById("pPrice").value);
+ const stock = Number(document.getElementById("pStock").value);
 
- if(!name||!Number.isFinite(price)||price<0||!Number.isInteger(stock)||stock<0)
+ if(!name || !Number.isFinite(price) || price<0 ||
+    !Number.isInteger(stock) || stock<0){
   return alert("Проверь название, цену и количество");
+ }
 
- const item={
+ const item = {
   name,
   description:document.getElementById("pDescription").value,
   category:document.getElementById("pCategory").value,
@@ -353,10 +504,15 @@ async function saveProduct(){
  };
 
  let result;
- if(id)result=await db.from("products").update(item).eq("id",id);
- else result=await db.from("products").insert(item);
 
- if(result.error)return alert("Ошибка: "+result.error.message);
+ if(id){
+  result = await db.from("products").update(item).eq("id",id);
+ }else{
+  result = await db.from("products").insert(item);
+ }
+
+ if(result.error)
+  return alert("Ошибка: "+result.error.message);
 
  alert("Товар сохранён!");
  clearProduct();
@@ -364,99 +520,164 @@ async function saveProduct(){
 }
 
 function renderAdminProducts(){
- document.getElementById("adminProducts").innerHTML=products.map(p=>`
- <div class="order">
-  <b>${escapeHTML(p.name)}</b><br>
-  ${money(p.price_kzt)} · Остаток: ${p.stock}<br>
-  <button onclick="editProduct('${p.id}')">Изменить</button>
-  <button onclick="deleteProduct('${p.id}')">Удалить</button>
- </div>`).join("");
+ document.getElementById("adminProducts").innerHTML =
+  products.map(p=>`
+   <div class="order">
+    <b>${escapeHTML(p.name)}</b><br>
+    ${money(p.price_kzt)} · Остаток: ${p.stock}<br>
+    <button onclick="editProduct('${p.id}')">Изменить</button>
+    <button onclick="deleteProduct('${p.id}')">Удалить</button>
+   </div>
+  `).join("");
 }
 
 function editProduct(id){
- const p=products.find(x=>x.id===id);
- if(!p)return;
- document.getElementById("editId").value=p.id;
- document.getElementById("pName").value=p.name||"";
- document.getElementById("pDescription").value=p.description||"";
- document.getElementById("pCategory").value=p.category||"";
- document.getElementById("pPrice").value=p.price_kzt;
- document.getElementById("pStock").value=p.stock;
- document.getElementById("pImage").value=p.image_url||"";
- window.scrollTo({top:document.querySelector(".admin").offsetTop,behavior:"smooth"});
+ const p = products.find(x=>x.id===id);
+ if(!p) return;
+
+ document.getElementById("editId").value = p.id;
+ document.getElementById("pName").value = p.name||"";
+ document.getElementById("pDescription").value = p.description||"";
+ document.getElementById("pCategory").value = p.category||"";
+ document.getElementById("pPrice").value = p.price_kzt;
+ document.getElementById("pStock").value = p.stock;
+ document.getElementById("pImage").value = p.image_url||"";
+
+ window.scrollTo({
+  top:document.querySelector(".admin").offsetTop,
+  behavior:"smooth"
+ });
 }
 
 async function deleteProduct(id){
- if(!confirm("Убрать товар из магазина?"))return;
- const {error}=await db.from("products").update({active:false}).eq("id",id);
- if(error)return alert(error.message);
+ if(!confirm("Убрать товар из магазина?")) return;
+
+ const {error} = await db.from("products")
+  .update({active:false}).eq("id",id);
+
+ if(error) return alert(error.message);
+
  await loadProducts();
 }
 
+// ===============================
+// ЗАКАЗЫ
+// ===============================
+
 async function loadOrders(){
- if(!isAdmin)return;
- const box=document.getElementById("orders");
- box.textContent="Загрузка заказов...";
+ if(!isAdmin) return;
 
- const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});
- if(error){box.textContent="Ошибка: "+error.message;return;}
+ const box = document.getElementById("orders");
+ box.textContent = "Загрузка заказов...";
 
- box.innerHTML=data.length?data.map(o=>`
- <div class="order">
-  <b>Заказ №${escapeHTML(o.id.slice(0,8))}</b><br>
-  Покупатель: ${escapeHTML(o.customer_name)}<br>
-  Телефон: ${escapeHTML(o.phone)}<br>
-  Адрес: ${escapeHTML(o.address||"Не указан")}<br>
-  Сумма: <b>${money(o.total_kzt)}</b><br>
-  Дата: ${new Date(o.created_at).toLocaleString("ru-RU")}<br>
-  Статус:
-  <select id="status-${o.id}">
-   ${["Новый","В обработке","Отправлен","Выполнен","Отменён"].map(s=>
-    `<option ${o.status===s?"selected":""}>${s}</option>`).join("")}
-  </select>
-  <button onclick="changeStatus('${o.id}')">Сохранить статус</button>
-  <button onclick="showOrderItems('${o.id}')">Состав заказа</button>
-  <div id="items-${o.id}"></div>
- </div>`).join(""):"Заказов пока нет";
+ const {data,error} = await db.from("orders")
+  .select("*")
+  .order("created_at",{ascending:false});
+
+ if(error){
+  box.textContent = "Ошибка: "+error.message;
+  return;
+ }
+
+ box.innerHTML = data.length ? data.map(o=>`
+  <div class="order">
+   <b>Заказ №${escapeHTML(String(o.id).slice(0,8))}</b><br>
+   Покупатель: ${escapeHTML(o.customer_name)}<br>
+   Телефон: ${escapeHTML(o.phone)}<br>
+   Адрес: ${escapeHTML(o.address||"Не указан")}<br>
+   Сумма: <b>${money(o.total_kzt)}</b><br>
+   Дата: ${new Date(o.created_at).toLocaleString("ru-RU")}<br>
+   Статус:
+   <select id="status-${o.id}">
+    ${["Новый","В обработке","Отправлен","Выполнен","Отменён"].map(s=>
+     `<option ${o.status===s?"selected":""}>${s}</option>`
+    ).join("")}
+   </select>
+   <button onclick="changeStatus('${o.id}')">Сохранить статус</button>
+   <button onclick="showOrderItems('${o.id}')">Состав заказа</button>
+   <div id="items-${o.id}"></div>
+  </div>
+ `).join("") : "Заказов пока нет";
 }
 
 async function changeStatus(id){
- const status=document.getElementById("status-"+id).value;
- const {error}=await db.from("orders").update({status}).eq("id",id);
- if(error)return alert(error.message);
+ const status = document.getElementById("status-"+id).value;
+
+ const {error} = await db.from("orders")
+  .update({status}).eq("id",id);
+
+ if(error) return alert(error.message);
+
  alert("Статус обновлён");
 }
 
 async function showOrderItems(id){
- const box=document.getElementById("items-"+id);
- const {data,error}=await db.from("order_items")
+ const box = document.getElementById("items-"+id);
+
+ const {data,error} = await db.from("order_items")
   .select("*").eq("order_id",id);
- if(error){box.textContent=error.message;return;}
- box.innerHTML=data.map(x=>
+
+ if(error){
+  box.textContent = error.message;
+  return;
+ }
+
+ box.innerHTML = data.map(x=>
   `<p>${escapeHTML(x.product_name)} × ${x.quantity} — ${money(x.price_kzt*x.quantity)}</p>`
  ).join("");
 }
 
+// ===============================
+// ЗАЩИТА ТЕКСТА И ССЫЛОК
+// ===============================
+
 function escapeHTML(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
  })[c]);
 }
 
 function safeURL(value){
- const u=String(value||"").trim();
+ const u = String(value||"").trim();
+
  try{
-  const parsed=new URL(u);
-  return ["https:","http:"].includes(parsed.protocol)?escapeHTML(u):"";
- }catch{return "";}
+  const parsed = new URL(u);
+  return ["https:","http:"].includes(parsed.protocol)
+   ? escapeHTML(u) : "";
+ }catch{
+  return "";
+ }
 }
 
+// ===============================
+// СОБЫТИЯ SUPABASE AUTH
+// ===============================
+
 db.auth.onAuthStateChange((event,session)=>{
- if(event==="SIGNED_IN"||event==="INITIAL_SESSION")checkAdmin();
+
+ if(event==="PASSWORD_RECOVERY"){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("adminBox").classList.add("hidden");
+  document.getElementById("recoveryBox").classList.remove("hidden");
+ }
+
+ if(event==="SIGNED_IN" || event==="INITIAL_SESSION"){
+  if(session){
+   setTimeout(()=>checkAdmin(),0);
+  }
+ }
 });
 
+// ===============================
+// ЗАПУСК МАГАЗИНА
+// ===============================
+
 loadProducts();
+
 </script>
 </body>
 </html>
-
