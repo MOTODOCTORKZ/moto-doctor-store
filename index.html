@@ -92,12 +92,16 @@ hr{border:0;border-top:1px solid #eee;margin:22px 0}
   <h2>🔐 Кабинет владельца</h2>
 
   <div id="loginBox">
-   <p>Вход для администратора магазина</p>
-   <input id="adminEmail" type="email" placeholder="Email владельца">
-   <input id="adminPassword" type="password" placeholder="Пароль">
-   <button class="btn" onclick="adminLogin()">ВОЙТИ</button>
-   <button class="btn" onclick="sendRecovery()">ЗАБЫЛИ ПАРОЛЬ?</button>
-  </div>
+  <p>Вход для администратора магазина</p>
+  <input id="adminEmail" type="email" placeholder="Email владельца">
+  <input id="adminPassword" type="password" placeholder="Пароль">
+
+  <button class="btn" onclick="adminLogin()">ВОЙТИ</button>
+
+  <button type="button" onclick="forgotPassword()">
+    ЗАБЫЛИ ПАРОЛЬ?
+  </button>
+</div>
 
   <div id="recoveryBox" class="hidden">
    <h3>🔑 Установка нового пароля</h3>
