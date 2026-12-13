@@ -415,32 +415,35 @@ async function adminLogin(){
 async function sendRecovery(){
  const email = document.getElementById("adminEmail").value.trim();
 
- if(!email)
-  return alert("Сначала введите email");
+ if(!email){
+  alert("Введите email владельца");
+  return;
+ }
 
- const {error} = await db.auth.resetPasswordForEmail(email,{
-  redirectTo:"https://motodoctorkz.github.io/moto-doctor-store/"
- });
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  alert("Проверьте правильность email");
+  return;
+ }
 
- if(error)
-  return alert("Ошибка отправки: "+error.message);
+ const redirectURL =
+  "https://motodoctorkz.github.io/moto-doctor-store/";
 
- alert("Письмо отправлено! Откройте почту и перейдите по ссылке.");
+ try{
+  const {error} = await db.auth.resetPasswordForEmail(email,{
+   redirectTo:redirectURL
+  });
+
+  if(error){
+   alert("Ошибка отправки: "+error.message);
+   return;
+  }
+
+  alert("Письмо отправлено! Проверьте входящие и папку СПАМ.");
+
+ }catch(error){
+  alert("Ошибка: "+error.message);
+ }
 }
-
-async function saveNewPassword(){
- const password = document.getElementById("newPassword").value;
- const confirm = document.getElementById("confirmPassword").value;
- const button = document.getElementById("savePasswordButton");
-
- if(password.length<8)
-  return recoveryError("Пароль должен содержать минимум 8 символов.");
-
- if(password!==confirm)
-  return recoveryError("Пароли не совпадают. Проверьте оба поля.");
-
- button.disabled = true;
- button.textContent = "СОХРАНЕНИЕ...";
 
  try{
   const {data,error} = await db.auth.updateUser({
