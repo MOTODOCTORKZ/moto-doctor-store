@@ -392,7 +392,25 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
 // ===============================
 // ВХОД АДМИНИСТРАТОРА
 // ===============================
+async function forgotPassword(){
+  const email = document.getElementById("adminEmail").value.trim();
 
+  if(!email){
+    alert("Введите email владельца");
+    return;
+  }
+
+  const {error} = await db.auth.resetPasswordForEmail(email,{
+    redirectTo: "https://motodoctorkz.github.io/moto-doctor-store/"
+  });
+
+  if(error){
+    alert("Ошибка: " + error.message);
+    return;
+  }
+
+  alert("Письмо для восстановления пароля отправлено. Проверьте почту.");
+}
 async function adminLogin(){
  const email = document.getElementById("adminEmail").value.trim();
  const password = document.getElementById("adminPassword").value;
