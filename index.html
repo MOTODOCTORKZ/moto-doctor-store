@@ -412,13 +412,24 @@ async function adminLogin(){
 // ВОССТАНОВЛЕНИЕ ПАРОЛЯ
 // ===============================
 
-async function sendRecovery(){alert("Кнопка восстановления работает!");
- const email = document.getElementById("adminEmail").value.trim();
+async function sendRecovery() {
+    const email = document.getElementById("adminEmail").value.trim();
 
- if(!email){
-  alert("Введите email владельца");
-  return;
- }
+    if (!email) {
+        alert("Введите Email владельца");
+        return;
+    }
+
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin
+    });
+
+    if (error) {
+        alert("Ошибка: " + error.message);
+    } else {
+        alert("Письмо для восстановления пароля отправлено на " + email);
+    }
+}
 
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
   alert("Проверьте правильность email");
