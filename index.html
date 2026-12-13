@@ -393,45 +393,29 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
 // ВХОД АДМИНИСТРАТОРА
 // ===============================
 async function forgotPassword(){
+  alert("Кнопка работает!");
+
   const email = document.getElementById("adminEmail").value.trim();
 
   if(!email){
-    alert("Введите email владельца");
+    alert("Введите email");
     return;
   }
 
-  const {error} = await db.auth.resetPasswordForEmail(email,{
-    redirectTo: "https://motodoctorkz.github.io/moto-doctor-store/"
-  });
+  try {
+    const {data,error} = await db.auth.resetPasswordForEmail(email,{
+      redirectTo: "https://motodoctorkz.github.io/moto-doctor-store/"
+    });
 
-  if(error){
-    alert("Ошибка: " + error.message);
-    return;
+    if(error){
+      alert("ОШИБКА: " + error.message);
+      return;
+    }
+
+    alert("Запрос отправлен! Проверьте почту.");
+  } catch(e) {
+    alert("Ошибка: " + e.message);
   }
-
-  alert("Письмо для восстановления пароля отправлено. Проверьте почту.");
-}
-async function adminLogin(){
- const email = document.getElementById("adminEmail").value.trim();
- const password = document.getElementById("adminPassword").value;
-
- if(!email || !password){
-  alert("Введите Email и пароль");
-  return;
- }
-
- const {error} = await db.auth.signInWithPassword({
-  email,
-  password
- });
-
- if(error){
-  alert("Ошибка входа: " + error.message);
-  return;
- }
-
- recoveringPassword = false;
- await checkAdmin();
 }
 
 // ===============================
