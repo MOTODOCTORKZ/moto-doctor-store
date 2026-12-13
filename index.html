@@ -6,7 +6,7 @@
 <title>MOTO DOCTOR — Магазин мотозапчастей</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--red:#e32227;--black:#111;--gray:#f3f3f3}
+:root{--red:#e32227;--black:#111}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f5f5f5;color:#171717}
 header{background:#111;color:white;padding:17px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -41,6 +41,7 @@ footer{background:#111;color:#aaa;text-align:center;padding:25px;margin-top:35px
 .order{border:1px solid #ddd;padding:12px;border-radius:8px;margin:10px 0}
 small{color:#777}
 hr{border:0;border-top:1px solid #eee;margin:22px 0}
+.message{padding:12px;background:#fff2f2;border-radius:7px;margin:10px 0}
 @media(min-width:700px){
 .products{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .product img{height:190px}
@@ -102,10 +103,15 @@ hr{border:0;border-top:1px solid #eee;margin:22px 0}
    <h3>🔑 Установка нового пароля</h3>
    <p>Введите новый пароль для своего аккаунта.</p>
    <input id="newPassword" type="password"
-    minlength="8" placeholder="Новый пароль">
-   <button class="btn" onclick="saveNewPassword()">
+    minlength="8" autocomplete="new-password"
+    placeholder="Новый пароль">
+   <input id="confirmPassword" type="password"
+    minlength="8" autocomplete="new-password"
+    placeholder="Повторите новый пароль">
+   <button class="btn" id="savePasswordButton" onclick="saveNewPassword()">
     СОХРАНИТЬ НОВЫЙ ПАРОЛЬ
    </button>
+   <p id="recoveryMessage" class="message hidden"></p>
   </div>
 
   <div id="adminBox" class="hidden">
@@ -162,7 +168,15 @@ const SUPABASE_KEY = "sb_publishable_2PzUVZ072_2e9dSDg9KF_Q_sk6U6X52";
 
 const db = window.supabase.createClient(
  SUPABASE_URL,
- SUPABASE_KEY
+ SUPABASE_KEY,
+ {
+  auth:{
+   persistSession:true,
+   autoRefreshToken:true,
+   detectSessionInUrl:true,
+   flowType:"pkce"
+  }
+ }
 );
 
 let products = [];
@@ -170,9 +184,35 @@ let cart = [];
 let category = "Все";
 let isAdmin = false;
 let checkingAdmin = false;
+let recoveringPassword = false;
 
 const money = n =>
  Number(n || 0).toLocaleString("ru-RU") + " ₸";
+
+// ===============================
+// ПОМОЩЬ ДЛЯ ИНТЕРФЕЙСА
+// ===============================
+
+function showRecovery(){
+ recoveringPassword = true;
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("adminBox").classList.add("hidden");
+ document.getElementById("recoveryBox").classList.remove("hidden");
+ document.getElementById("recoveryMessage").classList.add("hidden");
+}
+
+function recoveryError(message){
+ const box = document.getElementById("recoveryMessage");
+ box.textContent = message;
+ box.classList.remove("hidden");
+}
+
+function showLogin(){
+ recoveringPassword = false;
+ document.getElementById("recoveryBox").classList.add("hidden");
+ document.getElementById("adminBox").classList.add("hidden");
+ document.getElementById("loginBox").classList.remove("hidden");
+}
 
 // ===============================
 // ТОВАРЫ
@@ -364,6 +404,7 @@ async function adminLogin(){
  if(error)
   return alert("Ошибка входа: "+error.message);
 
+ recoveringPassword = false;
  await checkAdmin();
 }
 
@@ -389,23 +430,45 @@ async function sendRecovery(){
 
 async function saveNewPassword(){
  const password = document.getElementById("newPassword").value;
+ const confirm = document.getElementById("confirmPassword").value;
+ const button = document.getElementById("savePasswordButton");
 
  if(password.length<8)
-  return alert("Пароль должен содержать минимум 8 символов");
+  return recoveryError("Пароль должен содержать минимум 8 символов.");
 
- const {error} = await db.auth.updateUser({
-  password:password
- });
+ if(password!==confirm)
+  return recoveryError("Пароли не совпадают. Проверьте оба поля.");
 
- if(error)
-  return alert("Ошибка изменения пароля: "+error.message);
+ button.disabled = true;
+ button.textContent = "СОХРАНЕНИЕ...";
 
- alert("Пароль успешно изменён!");
+ try{
+  const {data,error} = await db.auth.updateUser({
+   password:password
+  });
 
- document.getElementById("newPassword").value = "";
- document.getElementById("recoveryBox").classList.add("hidden");
+  if(error)
+   throw error;
 
- await checkAdmin();
+  alert("Пароль MOTO DOCTOR успешно изменён!");
+
+  document.getElementById("newPassword").value = "";
+  document.getElementById("confirmPassword").value = "";
+
+  recoveringPassword = false;
+
+  if(data.user){
+   await checkAdmin();
+  }else{
+   showLogin();
+  }
+
+ }catch(error){
+  recoveryError("Не удалось изменить пароль: "+error.message);
+ }finally{
+  button.disabled = false;
+  button.textContent = "СОХРАНИТЬ НОВЫЙ ПАРОЛЬ";
+ }
 }
 
 // ===============================
@@ -413,7 +476,7 @@ async function saveNewPassword(){
 // ===============================
 
 async function checkAdmin(){
- if(checkingAdmin) return;
+ if(checkingAdmin || recoveringPassword) return;
  checkingAdmin = true;
 
  try{
@@ -421,8 +484,7 @@ async function checkAdmin(){
 
   if(userError || !user){
    isAdmin = false;
-   document.getElementById("adminBox").classList.add("hidden");
-   document.getElementById("loginBox").classList.remove("hidden");
+   showLogin();
    return;
   }
 
@@ -443,8 +505,7 @@ async function checkAdmin(){
    isAdmin = false;
    await db.auth.signOut();
    alert("У этого аккаунта нет прав владельца.");
-   document.getElementById("adminBox").classList.add("hidden");
-   document.getElementById("loginBox").classList.remove("hidden");
+   showLogin();
    return;
   }
 
@@ -660,23 +721,80 @@ function safeURL(value){
 db.auth.onAuthStateChange((event,session)=>{
 
  if(event==="PASSWORD_RECOVERY"){
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("adminBox").classList.add("hidden");
-  document.getElementById("recoveryBox").classList.remove("hidden");
+  showRecovery();
+  return;
  }
 
- if(event==="SIGNED_IN" || event==="INITIAL_SESSION"){
-  if(session){
-   setTimeout(()=>checkAdmin(),0);
+ if(event==="SIGNED_IN"){
+  if(!recoveringPassword){
+   setTimeout(()=>checkAdmin(),100);
   }
  }
+
+ if(event==="INITIAL_SESSION" && session){
+  setTimeout(async()=>{
+   if(recoveringPassword) return;
+   await checkAdmin();
+  },100);
+ }
+
+ if(event==="SIGNED_OUT"){
+  isAdmin = false;
+ }
 });
+
+// ===============================
+// ПРОВЕРКА ССЫЛКИ ВОССТАНОВЛЕНИЯ
+// ===============================
+
+async function initializeAuth(){
+
+ const params = new URLSearchParams(window.location.search);
+ const hash = new URLSearchParams(
+  window.location.hash.replace(/^#/,"")
+ );
+
+ const errorDescription =
+  params.get("error_description") ||
+  hash.get("error_description");
+
+ if(errorDescription){
+  showLogin();
+  alert("Ошибка ссылки восстановления: "+errorDescription);
+  return;
+ }
+
+ const recoveryLink =
+  params.get("type")==="recovery" ||
+  hash.get("type")==="recovery";
+
+ try{
+  const {data,error} = await db.auth.getSession();
+
+  if(error){
+   console.error("Session error:",error);
+  }
+
+  if(recoveryLink && data.session){
+   showRecovery();
+   return;
+  }
+
+  if(data.session && !recoveringPassword){
+   await checkAdmin();
+  }
+
+ }catch(error){
+  console.error("Auth initialization error:",error);
+ }
+}
 
 // ===============================
 // ЗАПУСК МАГАЗИНА
 // ===============================
 
 loadProducts();
+initializeAuth();
 
 </script>
 </body>
