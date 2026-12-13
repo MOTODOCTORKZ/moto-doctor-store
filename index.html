@@ -295,39 +295,39 @@ async function saveNewPassword(){
  button.textContent="СОХРАНЕНИЕ...";
 
  try{
-  // Проверяем наличие активной сессии восстановления
-  const {data:sessionData,error:sessionError}=await db.auth.getSession();
+  const {data,error:sessionError}=await db.auth.getSession();
 
   if(sessionError)throw sessionError;
 
-  if(!sessionData.session){
-   throw new Error(
-    "Ссылка восстановления недействительна или устарела. Запросите новое письмо."
-   );
+  if(!sessionError&&!data.session){
+   throw new Error("Сессия восстановления не найдена. Запросите новое письмо.");
   }
 
-  // Устанавливаем новый пароль
-  const {data,error}=await db.auth.updateUser({password});
+  const {data:updateData,error:updateError}=await db.auth.updateUser({
+   password:password
+  });
 
-  if(error)throw error;
-  if(!data.user)throw new Error("Не удалось подтвердить изменение пароля.");
+  if(updateError)throw updateError;
 
-  recoveringPassword=false;
-  recoverySessionReady=false;
+  if(!updateData.user){
+   throw new Error("Не удалось изменить пароль.");
+  }
 
   el("newPassword").value="";
   el("confirmPassword").value="";
 
-  // Удаляем параметры восстановления из адресной строки
-  history.replaceState(
-   {},
-   document.title,
-   location.pathname
-  );
+  history.replaceState({},document.title,location.pathname);
 
-  alert("Пароль успешно изменён!");
+  recoveringPassword=false;
+  recoverySessionReady=false;
 
-  await checkAdmin();
+  await db.auth.signOut({scope:"local"});
+
+  showLogin();
+
+  msg("loginMessage","Пароль успешно изменён! Теперь войдите с новым паролем.");
+
+  window.scrollTo({top:document.querySelector(".panel").offsetTop,behavior:"smooth"});
 
  }catch(e){
   msg("recoveryMessage","Ошибка: "+e.message);
@@ -336,7 +336,7 @@ async function saveNewPassword(){
   button.textContent="СОХРАНИТЬ НОВЫЙ ПАРОЛЬ";
  }
 }
-
+ 
 async function logout(){
  await db.auth.signOut();
  isAdmin=false;
