@@ -707,28 +707,32 @@ async function showOrderItems(id){
 
 // ВОССТАНОВЛЕНИЕ ПАРОЛЯ И АВТОРИЗАЦИЯ
 
+let recoveryIntent =
+ new URLSearchParams(location.search).get("recovery")==="1";
+
 db.auth.onAuthStateChange((event,session)=>{
+
  if(event==="PASSWORD_RECOVERY"){
-  showRecovery();
+  recoveryIntent=true;
   recoverySessionReady=!!session;
+  showRecovery();
   return;
  }
 
  if(event==="SIGNED_OUT"){
   isAdmin=false;
-
-  if(!recoveringPassword){
-   showLogin();
-  }
+  if(!recoveringPassword)showLogin();
   return;
  }
 
  if(event==="SIGNED_IN"&&!recoveringPassword){
   setTimeout(()=>checkAdmin(),300);
  }
+
 });
 
 async function initializeAuth(){
+
  const params=new URLSearchParams(location.search);
  const hash=new URLSearchParams(location.hash.replace(/^#/,""));
 
@@ -738,38 +742,30 @@ async function initializeAuth(){
 
  if(error){
   showLogin();
-  alert("Ошибка ссылки: "+error);
+  msg("loginMessage","Ошибка ссылки: "+error);
   return;
  }
 
- // Проверяем, пришёл ли пользователь именно из письма
- const recoveryIntent=
-  params.get("recovery")==="1"||
-  params.get("type")==="recovery"||
-  hash.get("type")==="recovery";
-
- if(recoveryIntent){
-  // ВАЖНО: блокируем обычный вход до получения сессии
-  showRecovery();
- }
-
  try{
-  // Supabase обрабатывает PKCE code и получает сессию
+
   const {data,error}=await db.auth.getSession();
 
   if(error)throw error;
 
   if(recoveryIntent){
-   if(!data.session){
+
+   showRecovery();
+
+   if(data.session){
+    recoverySessionReady=true;
+   }else{
+    recoverySessionReady=false;
     msg(
      "recoveryMessage",
-     "Не удалось подтвердить ссылку. Запросите новое письмо для восстановления пароля."
+     "Ссылка не подтверждена. Запросите новое письмо восстановления."
     );
-    return;
    }
 
-   recoverySessionReady=true;
-   showRecovery();
    return;
   }
 
@@ -780,15 +776,17 @@ async function initializeAuth(){
   }
 
  }catch(e){
+
   console.error(e);
 
   if(recoveryIntent){
    showRecovery();
-   msg("recoveryMessage","Ошибка подтверждения ссылки: "+e.message);
+   msg("recoveryMessage","Ошибка проверки: "+e.message);
   }else{
    showLogin();
-   alert("Ошибка авторизации: "+e.message);
+   msg("loginMessage","Ошибка авторизации: "+e.message);
   }
+
  }
 }
 
